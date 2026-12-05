@@ -1,228 +1,180 @@
 import 'package:camera/camera.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_text_to_speech/flutter_text_to_speech.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sightwalk/Screens/camera/camera_screen.dart';
 import 'package:sightwalk/Screens/cashclassify/cash.dart';
-import 'package:flutter_button/3d/3d_button.dart';
 import 'package:sightwalk/Screens/profile/profile.dart';
-import 'package:sightwalk/services/auth.dart';
+import 'package:sightwalk/components/button_3d.dart';
+import 'package:sightwalk/services/tts.dart';
 import 'package:simple_gesture_detector/simple_gesture_detector.dart';
 
 //Voice guide for initialization -> User hear voice to guide towards the button.
 //butang besar-besar
-// import 'package:alan_voice/alan_voice.dart';
-
-List<CameraDescription> cameras; // initialize camera lists
 
 class Home extends StatefulWidget {
+  const Home({super.key});
+
   @override
-  _HomeState createState() => _HomeState();
+  State<Home> createState() => _HomeState();
 }
 
 class _HomeState extends State<Home> {
-  List<CameraDescription> cameras;
-  final AuthService _auth = AuthService(); //authentication object for service
+  List<CameraDescription>? cameras;
 
-  VoiceController _voiceController;
   @override
   void initState() {
-    _voiceController = FlutterTextToSpeech.instance.voiceController();
     super.initState();
-    _setupCameras().then((value) {
-      setState(() {
-        _voiceController.init().then((_) {
-          _voiceController.speak(
-            "Welcome to sightwalk, for instructions, please swipe to the right",
-            VoiceControllerOptions(),
-          );
-        });
-      });
+    _setupCameras().then((_) {
+      if (!mounted) return;
+      setState(() {});
+      Tts.speak(
+        "Welcome to sightwalk, for instructions, please swipe to the right",
+      );
     });
   }
 
   Future<void> _setupCameras() async {
     try {
       // initialize cameras.
-      WidgetsFlutterBinding.ensureInitialized();
       cameras = await availableCameras();
     } on CameraException catch (e) {
-      print('Error $e.code \n Error Message: $e.message');
+      debugPrint('Error ${e.code} \n Error Message: ${e.description}');
       // do something on error.
     }
   }
 
   void voiceObj() {
-    setState(() {
-      print("Object Detection");
-      _voiceController.init().then((_) {
-        _voiceController.speak(
-          "This button Lead to Object Detection Page, Hold to confirm",
-          VoiceControllerOptions(),
-        );
-      });
-    });
+    debugPrint("Object Detection");
+    Tts.speak("This button Lead to Object Detection Page, Hold to confirm");
   }
 
   void confirmObj() {
-    setState(() {
-      print("Object Detection");
-      _voiceController.init().then((_) {
-        _voiceController.speak(
-          "Navigating to Object Detection",
-          VoiceControllerOptions(),
-        );
-      });
-      Navigator.push(context, MaterialPageRoute(builder: (context) {
-        return LiveFeed(cameras);
-      }));
-    });
+    debugPrint("Object Detection");
+    Tts.speak("Navigating to Object Detection");
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) {
+          return LiveFeed(cameras);
+        },
+      ),
+    );
   }
 
   void intro() {
-    setState(() {
-      print("Money classifier");
-      _voiceController.init().then((_) {
-        _voiceController.speak(
-          "There are two big buttons on the screen, at the top side, is the Realtime Object Detection Module, at the bottom side, is the money classification module. Tap once at the screen to identify the buttons",
-          VoiceControllerOptions(),
-        );
-      });
-    });
+    debugPrint("Money classifier");
+    Tts.speak(
+      "There are two big buttons on the screen, at the top side, is the Realtime Object Detection Module, at the bottom side, is the money classification module. Tap once at the screen to identify the buttons",
+    );
   }
 
   void voiceCash() {
-    setState(() {
-      print("Money classifier");
-      _voiceController.init().then((_) {
-        _voiceController.speak(
-          "This button Lead to Money classifier Page, Hold to confirm",
-          VoiceControllerOptions(),
-        );
-      });
-    });
+    debugPrint("Money classifier");
+    Tts.speak("This button Lead to Money classifier Page, Hold to confirm");
   }
 
   void confirmCash() {
-    setState(() {
-      print("Money classifier");
-      _voiceController.init().then((_) {
-        _voiceController.speak(
-          "Navigating to Money classifier",
-          VoiceControllerOptions(),
-        );
-      });
-      Navigator.push(context, MaterialPageRoute(builder: (context) {
-        return Cash();
-      }));
-    });
+    debugPrint("Money classifier");
+    Tts.speak("Navigating to Money classifier");
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) {
+          return const Cash();
+        },
+      ),
+    );
+  }
+
+  Widget _bigButton({
+    required String image,
+    required String label,
+    required VoidCallback onPressed,
+    required VoidCallback onLongPress,
+  }) {
+    return SimpleGestureDetector(
+      onLongPress: onLongPress,
+      child: Button3D(
+        backColor: Colors.amber.shade900,
+        topColor: Colors.amber,
+        borderRadius: BorderRadius.circular(30),
+        height: 320,
+        width: 350,
+        onPressed: onPressed,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Image.asset(image, height: 60.0, width: 60.0),
+            Padding(
+              padding: const EdgeInsets.only(left: 10.0),
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15.0,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    double buttonheight = 320;
     return GestureDetector(
-        child: Scaffold(
-          backgroundColor: Colors.amber[200],
-          body: Container(
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              image: DecorationImage(
-                  image: AssetImage('assets/images/background.png'),
-                  alignment: Alignment.topCenter,
-                  fit: BoxFit.cover),
+      child: Scaffold(
+        backgroundColor: Colors.amber[200],
+        body: Container(
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            image: DecorationImage(
+              image: AssetImage('assets/images/background.png'),
+              alignment: Alignment.topCenter,
+              fit: BoxFit.cover,
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SimpleGestureDetector(
-                    child: Button3D(
-                      style: StyleOf3dButton(
-                        backColor: Colors.amber[900],
-                        topColor: Colors.amber,
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      height: buttonheight,
-                      width: 350,
-                      onPressed: () {
-                        voiceObj();
-                      },
-                      child: new Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          new Image.asset('assets/images/eye2.png',
-                              height: 60.0, width: 60.0),
-                          Padding(
-                              padding: EdgeInsets.only(left: 10.0),
-                              child: new Text(
-                                "Object Detection ",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15.0),
-                              ))
-                        ],
-                      ),
-                    ),
-                    onLongPress: confirmObj,
-                  ),
-                  SizedBox(
-                    height: 12,
-                  ),
-                  SimpleGestureDetector(
-                    child: Button3D(
-                      style: StyleOf3dButton(
-                        backColor: Colors.amber[900],
-                        topColor: Colors.amber,
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      height: buttonheight,
-                      width: 350,
-                      onPressed: () {
-                        voiceCash();
-                      },
-                      child: new Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          new Image.asset('assets/images/money.png',
-                              height: 60.0, width: 60.0),
-                          Padding(
-                              padding: EdgeInsets.only(left: 10.0),
-                              child: new Text(
-                                "Money Classifier  ",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15.0),
-                              ))
-                        ],
-                      ),
-                    ),
-                    onLongPress: confirmCash,
-                  ),
-                  SizedBox(
-                    height: 12,
-                  ),
-                  RaisedButton(
-                    onPressed: () async {
-                      await Navigator.push(context, MaterialPageRoute(
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _bigButton(
+                  image: 'assets/images/eye2.png',
+                  label: "Object Detection ",
+                  onPressed: voiceObj,
+                  onLongPress: confirmObj,
+                ),
+                const SizedBox(height: 12),
+                _bigButton(
+                  image: 'assets/images/money.png',
+                  label: "Money Classifier  ",
+                  onPressed: voiceCash,
+                  onLongPress: confirmCash,
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
                         builder: (context) {
-                          return MyProfile();
+                          return const MyProfile();
                         },
-                      ));
-                    },
-                    child: Icon(
-                      Icons.person,
-                      size: 30,
-                    ),
-                  ),
-                ],
-              ),
+                      ),
+                    );
+                  },
+                  child: const Icon(Icons.person, size: 30),
+                ),
+              ],
             ),
           ),
         ),
-        onHorizontalDragEnd: (details) {
-          if (details.primaryVelocity > 0) {
-            intro();
-          }
-        });
+      ),
+      onHorizontalDragEnd: (details) {
+        if ((details.primaryVelocity ?? 0) > 0) {
+          intro();
+        }
+      },
+    );
   }
 }

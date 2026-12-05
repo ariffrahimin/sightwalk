@@ -1,5 +1,5 @@
-class TheUser{
+class TheUser {
   final String uid;
 
-  TheUser({this.uid});
+  TheUser({required this.uid});
 }

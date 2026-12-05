@@ -1,88 +1,54 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_text_to_speech/flutter_text_to_speech.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sightwalk/ml/object_detector.dart';
+import 'package:sightwalk/services/tts.dart';
+
 import 'dart:math' as math;
 
-// import 'package:flutter_tts/flutter_tts.dart';
-
-// FlutterTts flutterTts = FlutterTts();
-
-class BoundingBox extends StatefulWidget {
-  final List<dynamic> results;
+class BoundingBox extends StatelessWidget {
+  final List<Recognition> results;
   final int previewH;
   final int previewW;
   final double screenH;
   final double screenW;
 
-  BoundingBox(
+  const BoundingBox(
     this.results,
     this.previewH,
     this.previewW,
     this.screenH,
-    this.screenW,
-  );
-
-  @override
-  _BoundingBoxState createState() => _BoundingBoxState();
-}
-
-class _BoundingBoxState extends State<BoundingBox> {
-  VoiceController _voiceController;
-  @override
-  void initState() {
-    _voiceController = FlutterTextToSpeech.instance.voiceController();
-
-    super.initState();
-  }
+    this.screenW, {
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
-    List<Widget> _renderBox() {
-      return widget.results.map((re) {
-        var _x = re["rect"]["x"];
-        var _w = re["rect"]["w"];
-        var _y = re["rect"]["y"];
-        var _h = re["rect"]["h"];
-        var scaleW, scaleH, x, y, w, h;
+    List<Widget> renderBox() {
+      return results.map((re) {
+        final x0 = re.rect.left;
+        final w0 = re.rect.width;
+        final y0 = re.rect.top;
+        final h0 = re.rect.height;
+        double scaleW, scaleH, x, y, w, h;
 
-        Future _playVoice() async {
-          print(re["detectedClass"].toString().length);
-          String text = re["detectedClass"].toString();
-          try {
-            await _voiceController.init().then((_) {
-              _voiceController.speak(
-                text,
-                VoiceControllerOptions(),
-              );
-            });
-          } catch (e) {
-            _voiceController.stop();
-          }
-        }
-
-        if (widget.screenH / widget.screenW >
-            widget.previewH / widget.previewW) {
-          scaleW = widget.screenH / widget.previewH * widget.previewW;
-          scaleH = widget.screenH;
-          var difW = (scaleW - widget.screenW) / scaleW;
-          x = (_x - difW / 2) * scaleW;
-          w = _w * scaleW;
-          if (_x < difW / 2) w -= (difW / 2 - _x) * scaleW;
-          y = _y * scaleH;
-          h = _h * scaleH;
-          // for(var i = 0; i>){
-
-          // }
-          // print(re["detectedClass"]);
-          _playVoice();
+        if (screenH / screenW > previewH / previewW) {
+          scaleW = screenH / previewH * previewW;
+          scaleH = screenH;
+          var difW = (scaleW - screenW) / scaleW;
+          x = (x0 - difW / 2) * scaleW;
+          w = w0 * scaleW;
+          if (x0 < difW / 2) w -= (difW / 2 - x0) * scaleW;
+          y = y0 * scaleH;
+          h = h0 * scaleH;
+          Tts.speak(re.label);
         } else {
-          scaleH = widget.screenW / widget.previewW * widget.previewH;
-          scaleW = widget.screenW;
-          var difH = (scaleH - widget.screenH) / scaleH;
-          x = _x * scaleW;
-          w = _w * scaleW;
-          y = (_y - difH / 2) * scaleH;
-          h = _h * scaleH;
-          if (_y < difH / 2) h -= (difH / 2 - _y) * scaleH;
+          scaleH = screenW / previewW * previewH;
+          scaleW = screenW;
+          var difH = (scaleH - screenH) / scaleH;
+          x = x0 * scaleW;
+          w = w0 * scaleW;
+          y = (y0 - difH / 2) * scaleH;
+          h = h0 * scaleH;
+          if (y0 < difH / 2) h -= (difH / 2 - y0) * scaleH;
         }
 
         return Positioned(
@@ -91,16 +57,16 @@ class _BoundingBoxState extends State<BoundingBox> {
           width: w,
           height: h,
           child: Container(
-            padding: EdgeInsets.only(top: 5.0, left: 5.0),
+            padding: const EdgeInsets.only(top: 5.0, left: 5.0),
             decoration: BoxDecoration(
               border: Border.all(
-                color: Color.fromRGBO(37, 213, 253, 1.0),
+                color: const Color.fromRGBO(37, 213, 253, 1.0),
                 width: 3.0,
               ),
             ),
             child: Text(
-              "${re["detectedClass"]} ${(re["confidenceInClass"] * 100).toStringAsFixed(0)}%",
-              style: TextStyle(
+              "${re.label} ${(re.confidence * 100).toStringAsFixed(0)}%",
+              style: const TextStyle(
                 color: Color.fromRGBO(37, 213, 253, 1.0),
                 fontSize: 14.0,
                 fontWeight: FontWeight.bold,
@@ -111,8 +77,6 @@ class _BoundingBoxState extends State<BoundingBox> {
       }).toList();
     }
 
-    return Stack(
-      children: _renderBox(),
-    );
+    return Stack(children: renderBox());
   }
 }
