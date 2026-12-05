@@ -1,13 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ExistAccount extends StatelessWidget {
   final bool login;
-  final Function press;
-  const ExistAccount({
-    Key key,
-    this.login = true,
-    this.press,
-  }) : super(key: key);
+  final VoidCallback? press;
+  const ExistAccount({super.key, this.login = true, this.press});
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +12,7 @@ class ExistAccount extends StatelessWidget {
       children: <Widget>[
         Text(
           login ? "Don't have an Account ?" : "Already have an Account ? ",
-          style: TextStyle(color: Colors.blueGrey),
+          style: const TextStyle(color: Colors.blueGrey),
         ),
         GestureDetector(
           onTap: press,

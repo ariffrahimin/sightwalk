@@ -90,7 +90,7 @@ The following tools were used in this project:
 
 ## :white_check_mark: Requirements
 
-- Before starting :checkered_flag:, you need to have [Git](https://git-scm.com) , [Android Studio](https://developer.android.com/studio) and [Visual Studio Code](https://code.visualstudio.com) installed.
+- Before starting :checkered_flag:, you need to have [Git](https://git-scm.com), [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer (Dart 3.14+), [Android Studio](https://developer.android.com/studio) and [Visual Studio Code](https://code.visualstudio.com) installed.
 
 ## :checkered_flag: Starting
 
@@ -102,13 +102,10 @@ $ git clone https://github.com/ariffrahimin/sightwalk
 $ cd sightwalk
 
 # Install dependencies
-$ code .
+$ flutter pub get
 
-# Run the project
-run flutter project
-
-# The server will initialize in the <http://localhost:3000>
-If it does not work, try to use your phone in debug mode
+# Run the project on a connected device or emulator
+$ flutter run
 ```
 
 ## :movie_camera: App Demo Video

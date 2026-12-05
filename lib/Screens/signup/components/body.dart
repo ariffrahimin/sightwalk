@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:sightwalk/Screens/login/login.dart';
 import 'package:sightwalk/components/exist_acount.dart';
@@ -9,8 +9,10 @@ import 'package:sightwalk/constants.dart';
 import 'package:sightwalk/services/auth.dart';
 
 class Body extends StatefulWidget {
+  const Body({super.key});
+
   @override
-  _BodyState createState() => _BodyState();
+  State<Body> createState() => _BodyState();
 }
 
 class _BodyState extends State<Body> {
@@ -28,9 +30,10 @@ class _BodyState extends State<Body> {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         image: DecorationImage(
-            image: AssetImage('assets/images/background.png'),
-            alignment: Alignment.topCenter,
-            fit: BoxFit.cover),
+          image: AssetImage('assets/images/background.png'),
+          alignment: Alignment.topCenter,
+          fit: BoxFit.cover,
+        ),
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -42,59 +45,57 @@ class _BodyState extends State<Body> {
                 image: AssetImage('assets/images/logo.png'),
                 height: size.height * 0.2,
               ),
-              SizedBox(
-                height: size.height * 0.05,
-              ),
+              SizedBox(height: size.height * 0.05),
               RoundInputField(
-                validator: (_email) => _email.isEmpty ? 'Enter an email' : null,
+                validator: (value) =>
+                    (value == null || value.isEmpty) ? 'Enter an email' : null,
                 hintText: 'Email',
                 icon: Icons.email,
-                onChanged: (_email) {
+                onChanged: (value) {
                   setState(() {
-                    email = _email;
+                    email = value;
                   });
                 },
               ),
               RoundPasswordField(
-                validator: (value) =>
-                    value.length < 6 ? 'Enter a password 6+ chars long' : null,
+                validator: (value) => (value == null || value.length < 6)
+                    ? 'Enter a password 6+ chars long'
+                    : null,
                 onChanged: (value) {
                   setState(() {
                     password = value;
                   });
                 },
               ),
-              SizedBox(
-                height: size.height * 0.1,
-              ),
-              // ignore: missing_required_param
+              SizedBox(height: size.height * 0.1),
               RoundedButton(
                 text: 'SIGN UP',
                 press: () async {
                   // check the form for empty spots and validity
                   bool emailValid = RegExp(
-                          r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+")
-                      .hasMatch(email);
+                    r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+",
+                  ).hasMatch(email);
                   if (emailValid) {
-                    if (_formKey.currentState.validate()) {
+                    if (_formKey.currentState!.validate()) {
                       dynamic result = await _auth.registerWithEmailAndPassword(
-                          email, password);
+                        email,
+                        password,
+                      );
                       Fluttertoast.showToast(
-                          msg: "Logging in",
-                          backgroundColor: Colors.green,
-                          textColor: Colors.black,
-                          toastLength: Toast.LENGTH_LONG,
-                          gravity: ToastGravity.BOTTOM,
-                          timeInSecForIosWeb: 1,
-                          fontSize: 16);
-                      print(result);
+                        msg: "Logging in",
+                        backgroundColor: Colors.green,
+                        textColor: Colors.black,
+                        toastLength: Toast.LENGTH_LONG,
+                        gravity: ToastGravity.BOTTOM,
+                        timeInSecForIosWeb: 1,
+                        fontSize: 16,
+                      );
 
                       if (result == null) {
                         setState(() => error = 'Write a valid email');
                       } else {
                         setState(() {
                           error = ('no error signing in');
-                          print(error);
                           //make the sign up screen dissapear
                           Navigator.pop(context);
                         });
@@ -107,22 +108,20 @@ class _BodyState extends State<Body> {
                 textColor: Colors.black,
                 color: kPrimaryLightColor,
               ),
-              SizedBox(
-                height: 12,
-              ),
-              Text(
-                error,
-                style: TextStyle(color: Colors.red, fontSize: 14),
-              ),
+              SizedBox(height: 12),
+              Text(error, style: TextStyle(color: Colors.red, fontSize: 14)),
 
               ExistAccount(
                 login: false,
                 press: () {
-                  Navigator.push(context, MaterialPageRoute(
-                    builder: (context) {
-                      return LoginScreen();
-                    },
-                  ));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) {
+                        return const LoginScreen();
+                      },
+                    ),
+                  );
                 },
               ),
             ],

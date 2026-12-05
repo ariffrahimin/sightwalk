@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:sightwalk/Screens/signup/signup.dart';
 import 'package:sightwalk/components/exist_acount.dart';
@@ -10,8 +10,10 @@ import 'package:sightwalk/services/auth.dart';
 import 'package:sightwalk/components/loading.dart';
 
 class Body extends StatefulWidget {
+  const Body({super.key});
+
   @override
-  _BodyState createState() => _BodyState();
+  State<Body> createState() => _BodyState();
 }
 
 class _BodyState extends State<Body> {
@@ -49,12 +51,11 @@ class _BodyState extends State<Body> {
                       image: AssetImage('assets/images/logo.png'),
                       height: size.height * 0.2,
                     ),
-                    SizedBox(
-                      height: size.height * 0.1,
-                    ),
+                    SizedBox(height: size.height * 0.1),
                     RoundInputField(
-                      validator: (_email) =>
-                          _email.isEmpty ? 'Enter an email' : null,
+                      validator: (value) => (value == null || value.isEmpty)
+                          ? 'Enter an email'
+                          : null,
                       hintText: 'Email',
                       icon: Icons.email,
                       onChanged: (value) {
@@ -64,7 +65,7 @@ class _BodyState extends State<Body> {
                       },
                     ),
                     RoundPasswordField(
-                      validator: (value) => value.length < 6
+                      validator: (value) => (value == null || value.length < 6)
                           ? 'Enter a password 6+ chars long'
                           : null,
                       onChanged: (value) {
@@ -74,31 +75,31 @@ class _BodyState extends State<Body> {
                       },
                     ),
 
-                    // ignore: missing_required_param
                     RoundedButton(
                       text: 'LOGIN',
                       press: () async {
-                        if (_formKey.currentState.validate()) {
+                        if (_formKey.currentState!.validate()) {
                           setState(() {
                             loading = true;
                           });
                           dynamic result = await _auth
                               .signinWithEmailAndPassword(email, password);
                           Fluttertoast.showToast(
-                              msg: "Logging in",
-                              backgroundColor: Colors.green,
-                              textColor: Colors.black,
-                              toastLength: Toast.LENGTH_LONG,
-                              gravity: ToastGravity.BOTTOM,
-                              timeInSecForIosWeb: 1,
-                              fontSize: 16);
+                            msg: "Logging in",
+                            backgroundColor: Colors.green,
+                            textColor: Colors.black,
+                            toastLength: Toast.LENGTH_LONG,
+                            gravity: ToastGravity.BOTTOM,
+                            timeInSecForIosWeb: 1,
+                            fontSize: 16,
+                          );
                           if (result == null) {
                             setState(() {
                               error =
                                   'Could not sign in with these credentials';
                               loading = false;
                             });
-                          } else {
+                          } else if (context.mounted) {
                             Navigator.pop(context);
                             //comment here
                           }
@@ -107,9 +108,7 @@ class _BodyState extends State<Body> {
                       textColor: Colors.black,
                       color: kPrimaryLightColor,
                     ),
-                    SizedBox(
-                      height: 12,
-                    ),
+                    SizedBox(height: 12),
                     Text(
                       error,
                       style: TextStyle(color: Colors.red, fontSize: 14),
@@ -120,7 +119,7 @@ class _BodyState extends State<Body> {
                           context,
                           MaterialPageRoute(
                             builder: (context) {
-                              return SignUpScreen();
+                              return const SignUpScreen();
                             },
                           ),
                         );

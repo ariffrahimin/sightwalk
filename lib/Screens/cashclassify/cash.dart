@@ -1,44 +1,46 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:tflite/tflite.dart';
-import 'package:flutter_text_to_speech/flutter_text_to_speech.dart';
 
-String string;
-String slice;
+import 'package:material_ui/material_ui.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:sightwalk/ml/money_classifier.dart';
+import 'package:sightwalk/services/tts.dart';
 
 class Cash extends StatefulWidget {
+  const Cash({super.key});
+
   @override
-  _CashState createState() => _CashState();
+  State<Cash> createState() => _CashState();
 }
 
 class _CashState extends State<Cash> {
-  VoiceController _voiceController;
-  List _outputs;
-  File _image;
-  bool _loading = false;
+  final ImagePicker _picker = ImagePicker();
+  MoneyClassifier? _classifier;
+  String? _result;
+  File? _image;
+  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    _voiceController = FlutterTextToSpeech.instance.voiceController();
-    _loading = true;
-
-    loadModel().then((value) {
+    MoneyClassifier.load().then((classifier) {
+      if (!mounted) {
+        classifier.close();
+        return;
+      }
       setState(() {
+        _classifier = classifier;
         _loading = false;
-        _voiceController.init().then((_) {
-          _voiceController.speak(
-            "Slide to the left to take a picture, and slide to the right to navigate back home",
-            VoiceControllerOptions(),
-          );
-        });
       });
+      Tts.speak(
+        "Slide to the left to take a picture, and slide to the right to navigate back home",
+      );
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final image = _image;
+    final result = _result;
     return GestureDetector(
       child: Scaffold(
         appBar: AppBar(
@@ -48,21 +50,21 @@ class _CashState extends State<Cash> {
         body: _loading
             ? Container(
                 alignment: Alignment.center,
-                child: CircularProgressIndicator(),
+                child: const CircularProgressIndicator(),
               )
-            : Container(
-                width: MediaQuery.of(context).size.width,
+            : SizedBox(
+                width: MediaQuery.sizeOf(context).width,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _image == null ? Container() : Image.file(_image),
-                    SizedBox(
-                      height: 20,
-                    ),
-                    _outputs != null
+                    image == null
+                        ? Container()
+                        : Flexible(child: Image.file(image)),
+                    const SizedBox(height: 20),
+                    result != null
                         ? Text(
-                            slice,
+                            result,
                             style: TextStyle(
                               color: Colors.black,
                               fontSize: 20.0,
@@ -75,74 +77,62 @@ class _CashState extends State<Cash> {
               ),
         floatingActionButton: FloatingActionButton(
           onPressed: pickImage,
-          child: Icon(Icons.image),
+          child: const Icon(Icons.image),
         ),
       ),
       onHorizontalDragEnd: (details) {
-        if (details.primaryVelocity < 0) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (velocity < 0) {
           pickImage();
-        } else if (details.primaryVelocity > 0) {
+        } else if (velocity > 0) {
           Navigator.pop(context);
         }
       },
     );
   }
 
-  pickImage() async {
-    var image = await ImagePicker.pickImage(source: ImageSource.camera);
-    if (image != null) {
-      _image = File(image.path);
-      setState(() {
-        _loading = true;
-      });
-    } else {
-      print("No image Selected");
-    }
+  Future<void> pickImage() async {
+    final classifier = _classifier;
+    if (classifier == null || _loading) return;
 
-    classifyImage(image);
-  }
-
-  voicefunct() {
-    setState(() {
-      print("Object Detection");
-      string = _outputs[0]["label"].toString();
-      slice = string.substring(1, string.length);
-      _voiceController.init().then((_) {
-        _voiceController.speak(
-          slice,
-          VoiceControllerOptions(),
-        );
-      });
-    });
-  }
-
-  classifyImage(File image) async {
-    var output = await Tflite.runModelOnImage(
-      path: image.path,
-      numResults: 2,
-      threshold: 0.5,
-      imageMean: 127.5,
-      imageStd: 127.5,
+    // A small image is plenty for a 224x224 model and keeps decoding fast.
+    final picked = await _picker.pickImage(
+      source: ImageSource.camera,
+      maxWidth: 640,
+      maxHeight: 640,
     );
+    if (picked == null) {
+      debugPrint("No image Selected");
+      return;
+    }
+    setState(() {
+      _image = File(picked.path);
+      _loading = true;
+    });
+
+    await classifyImage(classifier, picked.path);
+  }
+
+  Future<void> classifyImage(MoneyClassifier classifier, String path) async {
+    Classification? output;
+    try {
+      output = await classifier.classifyFile(path, threshold: 0.5);
+    } catch (e) {
+      debugPrint('Classification failed: $e');
+    }
+    if (!mounted) return;
+    final text =
+        output?.label ?? 'Could not identify the money, please try again';
     setState(() {
       _loading = false;
-      _outputs = output;
-      string = _outputs[0]["label"].toString();
-      slice = string.substring(1, string.length);
-      voicefunct();
+      _result = text;
     });
-  }
-
-  loadModel() async {
-    await Tflite.loadModel(
-      model: "assets/modelv1.tflite",
-      labels: "assets/labelsv1.txt",
-    );
+    Tts.speak(text);
   }
 
   @override
   void dispose() {
-    Tflite.close();
+    _classifier?.close();
     super.dispose();
   }
 }

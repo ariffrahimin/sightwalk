@@ -1,37 +1,34 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sightwalk/constants.dart';
 
 class RoundedButton extends StatelessWidget {
   final String text;
-  final Function press;
+  final VoidCallback? press;
   final Color color, textColor;
   const RoundedButton({
-    Key key,
-    @required this.size,
-    this.text,
+    super.key,
+    required this.text,
     this.press,
     this.color = kPrimaryColor,
     this.textColor = Colors.black,
-  }) : super(key: key);
-
-  final Size size;
+  });
 
   @override
   Widget build(BuildContext context) {
-    Size size = MediaQuery.of(context).size;
+    Size size = MediaQuery.sizeOf(context);
     return Container(
-      margin: EdgeInsets.symmetric(vertical: 10),
+      margin: const EdgeInsets.symmetric(vertical: 10),
       width: size.width * 0.8,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(29),
-        child: FlatButton(
-          padding: EdgeInsets.symmetric(vertical: 20, horizontal: 40),
-          color: color,
-          onPressed: press,
-          child: Text(
-            text,
-            style: TextStyle(color: textColor),
+        child: TextButton(
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 40),
+            backgroundColor: color,
+            shape: const RoundedRectangleBorder(),
           ),
+          onPressed: press,
+          child: Text(text, style: TextStyle(color: textColor)),
         ),
       ),
     );

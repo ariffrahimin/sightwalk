@@ -1,34 +1,30 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sightwalk/components/text_field_container.dart';
 import 'package:sightwalk/constants.dart';
 
 class RoundInputField extends StatelessWidget {
-  final String hintText;
-  final IconData icon;
-  final FormFieldValidator validator; // NIIIII
-  final ValueChanged<String> onChanged;
+  final String? hintText;
+  final IconData? icon;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onChanged;
   const RoundInputField({
-    Key key,
-    this.validator, //NIIIIII
+    super.key,
+    this.validator,
     this.hintText,
     this.icon,
-    this.onChanged, Icon prefixIcon,
-  }) : super(key: key);
+    this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     return TextFieldContainer(
       child: TextFormField(
-        validator: validator, //NIIIII
+        validator: validator,
         onChanged: onChanged,
         decoration: InputDecoration(
-        icon :Icon(
-          icon,
-          color: kPrimaryColor,
+          icon: Icon(icon, color: kPrimaryColor),
+          hintText: hintText,
         ),
-          hintText: hintText, 
-        ),
-        //neww comment
       ),
     );
   }

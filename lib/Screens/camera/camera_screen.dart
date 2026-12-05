@@ -1,37 +1,34 @@
-// import 'package:alan_voice/alan_voice.dart';
 import 'package:camera/camera.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sightwalk/ml/object_detector.dart';
+import 'package:sightwalk/services/tts.dart';
+
 import 'components/bounding_box.dart';
 import 'components/camera_structure.dart';
+
 import 'dart:math' as math;
-import 'package:tflite/tflite.dart';
-import 'package:flutter_text_to_speech/flutter_text_to_speech.dart';
 
 class LiveFeed extends StatefulWidget {
-  final List<CameraDescription> cameras;
-  LiveFeed(this.cameras);
+  final List<CameraDescription>? cameras;
+  const LiveFeed(this.cameras, {super.key});
   @override
-  _LiveFeedState createState() => _LiveFeedState();
+  State<LiveFeed> createState() => _LiveFeedState();
 }
 
 class _LiveFeedState extends State<LiveFeed> {
-  VoiceController _voiceController;
-  List<dynamic> _recognitions;
+  ObjectDetector? _detector;
+  List<Recognition> _recognitions = const [];
   int _imageHeight = 0;
   int _imageWidth = 0;
-  initCameras() async {}
-  loadTfModel() async {
-    await Tflite.loadModel(
-      // load tensorflow model and label from assets
-      model: "assets/ssd_mobilenet.tflite",
-      labels: "assets/ssd_mobilenet.txt",
-    );
-  }
 
   /* 
   The set recognitions function assigns the values of recognitions, imageHeight and width to the variables defined here as callback
   */
-  setRecognitions(recognitions, imageHeight, imageWidth) {
+  void setRecognitions(
+    List<Recognition> recognitions,
+    int imageHeight,
+    int imageWidth,
+  ) {
     setState(() {
       _recognitions = recognitions;
       _imageHeight = imageHeight;
@@ -41,56 +38,64 @@ class _LiveFeedState extends State<LiveFeed> {
 
   @override
   void initState() {
-    _voiceController = FlutterTextToSpeech.instance.voiceController();
     super.initState();
-    loadTfModel().then((value) {
-      setState(() {
-        _voiceController.init().then((_) {
-          _voiceController.speak(
-            "slide to the right to navigate back home",
-            VoiceControllerOptions(),
-          );
-        });
-      });
+    // load tensorflow model and label from assets
+    ObjectDetector.load().then((detector) {
+      if (!mounted) {
+        detector.close();
+        return;
+      }
+      setState(() => _detector = detector);
+      Tts.speak("slide to the right to navigate back home");
     });
   }
 
   @override
+  void dispose() {
+    _detector?.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    Size screen = MediaQuery.of(context).size;
+    Size screen = MediaQuery.sizeOf(context);
     return GestureDetector(
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(
-              'Real Time Object Detection',
-              style: TextStyle(color: Colors.black),
-            ),
-            backgroundColor: Colors.amber[600],
-            elevation: 0,
-            centerTitle: true,
-            leading: IconButton(
-                icon: Icon(Icons.arrow_back_ios),
-                onPressed: () {
-                  Navigator.pop(context);
-                }),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'Real Time Object Detection',
+            style: TextStyle(color: Colors.black),
           ),
-          body: Stack(
-            children: <Widget>[
-              CameraFeed(widget.cameras, setRecognitions),
-              BoundingBox(
-                _recognitions == null ? [] : _recognitions,
-                math.max(_imageHeight, _imageWidth),
-                math.min(_imageHeight, _imageWidth),
-                screen.height,
-                screen.width,
-              ),
-            ],
+          backgroundColor: Colors.amber[600],
+          elevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios),
+            onPressed: () {
+              Navigator.pop(context);
+            },
           ),
         ),
-        onHorizontalDragEnd: (details) {
-          if (details.primaryVelocity > 0) {
-            Navigator.pop(context);
-          }
-        });
+        body: _detector == null
+            ? const Center(child: CircularProgressIndicator())
+            : Stack(
+                children: <Widget>[
+                  CameraFeed(widget.cameras, _detector, setRecognitions),
+                  BoundingBox(
+                    _recognitions,
+                    math.max(_imageHeight, _imageWidth),
+                    math.min(_imageHeight, _imageWidth),
+                    screen.height,
+                    screen.width,
+                  ),
+                ],
+              ),
+      ),
+      onHorizontalDragEnd: (details) {
+        if ((details.primaryVelocity ?? 0) > 0) {
+          Navigator.pop(context);
+        }
+      },
+    );
   }
 }
